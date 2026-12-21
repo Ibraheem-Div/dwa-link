@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>دوا لينك | واجهة المريض</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <div class="header patient">
+            <span>مرحباً، {{ session.get('user', 'مريض') }} — واجهة المريض</span>
+            <a href="/logout" class="logout-btn">تسجيل الخروج</a>
+        </div>
+
+        <div class="box">
+            <h3 style="margin-top: 0;">اطلب دواء أو ارفع صورة الروشتة</h3>
+            <form method="POST" enctype="multipart/form-data">
+                <input type="text" name="patient_name" placeholder="اسمك" value="{{ session.get('user', '') }}">
+                <input type="text" name="area" placeholder="المنطقة (مثال: أبو صوير)" value="أبو صوير">
+                <input type="text" name="medicine" placeholder="اسم الدواء المطلوب">
+                <textarea name="notes" rows="2" placeholder="ملاحظات إضافية (تركيز، بديل مقبول...)"></textarea>
+                <label class="meta" style="display: block; margin-top: 6px;">صورة الروشتة أو علبة الدواء (اختياري):</label>
+                <input type="file" name="image" accept="image/*">
+                <button type="submit">إرسال الطلب للصيدليات</button>
+            </form>
+        </div>
+
+        <h3>طلباتي وردود الصيدليات <span class="meta">(تحديث تلقائي كل 3 ثوانٍ)</span></h3>
+        <div id="requests-list"></div>
+    </div>
+
+    <script>
+        function loadData() {
+            fetch('/api/data')
+                .then(res => res.json())
+                .then(data => {
+                    const container = document.getElementById('requests-list');
+                    if (data.length === 0) {
+                        container.innerHTML = '<p class="meta">لا توجد طلبات حتى الآن.</p>';
+                        return;
+                    }
+                    container.innerHTML = data.map(item => {
+                        const r = item.req;
+                        const imgHtml = r.image_filename
+                            ? `<br><img src="/static/uploads/${r.image_filename}" alt="صورة الدواء">`
+                            : '';
+                        const repsHtml = item.replies.length > 0
+                            ? item.replies.map(rep => `
+                                <div class="reply">
+                                    <b>${rep.pharmacy_name}</b> — الحالة: <b>${rep.status}</b>
+                                    ${rep.price ? `| السعر: ${rep.price} جنيه` : ''}
+                                    ${rep.address ? `<br><span class="meta">العنوان: ${rep.address}</span>` : ''}
+                                </div>
+                            `).join('')
+                            : '<p class="meta">في انتظار رد الصيدليات...</p>';
+
+                        return `
+                            <div class="req-card patient">
+                                <b>${r.medicine || 'طلب بصورة'}</b>
+                                <div class="meta">المريض: ${r.patient_name} | المنطقة: ${r.area}</div>
+                                ${r.notes ? `<p style="margin:6px 0;">${r.notes}</p>` : ''}
+                                ${imgHtml}
+                                ${repsHtml}
+                            </div>
+                        `;
+                    }).join('');
+                });
+        }
+        loadData();
+        setInterval(loadData, 3000);
+    </script>
+</body>
+</html>

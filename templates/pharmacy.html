@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>دوا لينك | واجهة الصيدلي</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <div class="header pharmacy">
+            <span>مرحباً، {{ session.get('user', 'صيدلية') }} — لوحة الطلبات الواردة</span>
+            <a href="/logout" class="logout-btn">تسجيل الخروج</a>
+        </div>
+
+        <h3>الطلبات الجديدة من المرضى <span class="meta">(تحديث تلقائي عند وصول طلب جديد)</span></h3>
+        <div id="requests-list">
+            {% for item in data %}
+                <div class="req-card pharmacy">
+                    <b>{{ item.req.medicine or 'طلب بصورة' }}</b>
+                    <div class="meta">المريض: {{ item.req.patient_name }} | المنطقة: {{ item.req.area }}</div>
+                    {% if item.req.notes %}
+                        <p style="margin:6px 0;">{{ item.req.notes }}</p>
+                    {% endif %}
+                    {% if item.req.image_filename %}
+                        <br><img src="/static/uploads/{{ item.req.image_filename }}" alt="صورة الدواء">
+                    {% endif %}
+
+                    {% for rep in item.replies %}
+                        <div class="reply">
+                            <b>{{ rep.pharmacy_name }}</b> — الحالة: <b>{{ rep.status }}</b>
+                            {% if rep.price %} | السعر: {{ rep.price }} جنيه{% endif %}
+                            {% if rep.address %} | {{ rep.address }}{% endif %}
+                        </div>
+                    {% endfor %}
+
+                    <form method="POST" class="reply-form">
+                        <input type="hidden" name="request_id" value="{{ item.req.id }}">
+                        <input type="hidden" name="pharmacy_name" value="{{ session.get('user', 'صيدلية X') }}">
+                        <select name="status">
+                            <option value="موجود">موجود</option>
+                            <option value="يوجد بديل">يوجد بديل</option>
+                            <option value="غير موجود">غير موجود</option>
+                        </select>
+                        <input type="text" name="price" placeholder="السعر (جنيه)">
+                        <input type="text" name="address" placeholder="العنوان" value="أبو صوير - الشارع الرئيسي">
+                        <button type="submit" class="btn-green">إرسال الرد</button>
+                    </form>
+                </div>
+            {% else %}
+                <p class="meta">لا توجد طلبات حتى الآن.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <script>
+        let lastCount = {{ data|length }};
+        setInterval(() => {
+            fetch('/api/data')
+                .then(res => res.json())
+                .then(data => {
+                    if (data.length !== lastCount) {
+                        location.reload();
+                    }
+                });
+        }, 3000);
+    </script>
+</body>
+</html>

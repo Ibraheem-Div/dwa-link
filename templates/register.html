@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>دوا لينك | إنشاء حساب جديد</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="login-body">
+    <div class="card">
+        <div class="brand">
+            <div class="brand-icon">💊</div>
+            <h1 style="color: #0284c7; margin: 0; font-size: 26px;">إنشاء حساب</h1>
+        </div>
+        <p class="meta" style="margin-bottom: 18px;">سجّل كمريض أو صيدلية على دوا لينك</p>
+
+        {% if error %}
+            <div class="error">{{ error }}</div>
+        {% endif %}
+
+        <form method="POST">
+            <input type="text" name="display_name" placeholder="الاسم الظاهر (مثال: أحمد علي أو صيدلية الأمل)" required>
+            <input type="text" name="username" placeholder="اسم المستخدم للدخول (إنجليزي بدون مسافات)" required>
+            <input type="password" name="password" placeholder="كلمة المرور" required>
+            <select name="role" required>
+                <option value="patient">حساب مريض</option>
+                <option value="pharmacy">حساب صيدلي</option>
+            </select>
+            <button type="submit" class="btn-green">إنشاء الحساب والدخول</button>
+        </form>
+
+        <div class="demo-box">
+            <p class="meta">لديك حساب بالفعل؟ <a href="/" style="color: #0284c7; font-weight: 700; text-decoration: none;">تسجيل الدخول</a></p>
+        </div>
+    </div>
+</body>
+</html>
